@@ -271,8 +271,11 @@ final class RDPSession: RemoteSession {
             "비활성화된 계정입니다."
         case "ERRCONNECT_DNS_NAME_NOT_FOUND":
             "호스트 이름을 찾을 수 없습니다."
-        case "ERRCONNECT_CONNECT_TRANSPORT_FAILED", "ERRCONNECT_CONNECT_FAILED":
+        case "ERRCONNECT_CONNECT_FAILED":
             "서버에 연결할 수 없습니다. 호스트와 포트(기본 3389)를 확인하세요."
+        case "ERRCONNECT_CONNECT_TRANSPORT_FAILED":
+            // 접속은 됐지만 보안 협상(NLA) 도중 끊긴 경우도 이 코드로 온다.
+            "서버와 연결한 뒤 보안 협상 중에 연결이 끊어졌습니다. 계속되면 도움말 → RDP 진단 로그 보기에서 원인을 확인하세요."
         case "ERRCONNECT_TLS_CONNECT_FAILED":
             "TLS 연결에 실패했습니다. 서버 인증서를 거부했거나 보안 설정이 맞지 않습니다."
         case "ERRCONNECT_SECURITY_NEGO_CONNECT_FAILED":

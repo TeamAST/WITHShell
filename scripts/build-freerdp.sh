@@ -19,7 +19,7 @@ if [[ ! -f "$OPENSSL/lib/libcrypto.a" ]]; then
   [[ -d "$OPENSSL_SRC" ]] || git clone --depth 1 --branch "openssl-$OPENSSL_VERSION" https://github.com/openssl/openssl.git "$OPENSSL_SRC"
   (
     cd "$OPENSSL_SRC"
-    ./Configure darwin64-arm64-cc no-shared no-tests no-docs no-apps \
+    ./Configure darwin64-arm64-cc no-shared no-module no-tests no-docs no-apps \
       -mmacosx-version-min=$MACOS_MIN --prefix="$OPENSSL" --libdir=lib
     make -j"$(sysctl -n hw.ncpu)"
     make install_sw

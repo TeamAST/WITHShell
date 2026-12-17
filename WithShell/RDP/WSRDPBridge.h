@@ -69,6 +69,9 @@ typedef struct {
 /* 앱 시작 시 한 번 (설정 파일 경로 등) */
 void ws_rdp_global_init(void);
 
+/// NLA(NTLM)에 필요한 MD4·RC4를 OpenSSL에서 쓸 수 있는지 (legacy 프로바이더가 앱에 들어 있는지)
+bool ws_rdp_ntlm_available(void);
+
 ws_rdp_session *ws_rdp_create(const ws_rdp_callbacks *callbacks, const ws_rdp_config *config);
 /* 연결 스레드를 시작한다. */
 bool ws_rdp_start(ws_rdp_session *session);

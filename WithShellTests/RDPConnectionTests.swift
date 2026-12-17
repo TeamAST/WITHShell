@@ -233,6 +233,12 @@ struct RDPConnectionTests {
         connection.stop()
     }
 
+    /// OpenSSL legacy 프로바이더(MD4·RC4)가 앱에 정적으로 들어 있어야 NLA(NTLM)가 된다.
+    /// 모듈 파일(legacy.dylib)에 기대면 개발 Mac에서만 되고 배포 앱에서는 실패한다.
+    @Test func ntlmCryptoIsBuiltIn() {
+        #expect(ws_rdp_ntlm_available())
+    }
+
     @Test func domainSplitting() {
         #expect(RDPSession.splitDomain("CORP\\alice") == ("CORP", "alice"))
         #expect(RDPSession.splitDomain("alice@corp.example") == ("", "alice@corp.example"))

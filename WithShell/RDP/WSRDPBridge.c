@@ -6,6 +6,8 @@
 #include <sys/stat.h>
 
 #include <winpr/crt.h>
+#include <winpr/crypto.h>
+#include <winpr/ssl.h>
 #include <winpr/input.h>
 #include <winpr/synch.h>
 #include <winpr/thread.h>
@@ -535,6 +537,20 @@ void ws_rdp_global_init(void) {
     }
     /* 설정·인증서 저장 위치: ~/.config/teamast/WithShell (샌드박스 컨테이너 안) */
     (void)freerdp_setApplicationDetails("teamast", "WithShell", -1);
+}
+
+bool ws_rdp_ntlm_available(void) {
+    ws_rdp_global_init();
+    if (!winpr_InitializeSSL(WINPR_SSL_INIT_DEFAULT)) return false;
+    WINPR_DIGEST_CTX *md4 = winpr_Digest_New();
+    const bool md4_ok = md4 && winpr_Digest_Init(md4, WINPR_MD_MD4);
+    winpr_Digest_Free(md4);
+
+    static const BYTE key[16] = { 0 };
+    WINPR_RC4_CTX *rc4 = winpr_RC4_New(key, sizeof(key));
+    const bool rc4_ok = rc4 != NULL;
+    winpr_RC4_Free(rc4);
+    return md4_ok && rc4_ok;
 }
 
 static bool set_string(rdpSettings *settings, FreeRDP_Settings_Keys_String key, const char *value) {
