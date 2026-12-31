@@ -23,7 +23,7 @@ struct SessionEditorView: View {
         VStack(spacing: 0) {
             Form {
                 Section("일반") {
-                    TextField("이름", text: $draft.name, prompt: Text(draft.host.isEmpty ? "예: 운영 웹 서버" : draft.host))
+                    TextField("이름", text: $draft.name, prompt: Text(namePrompt))
                     Picker("종류", selection: $draft.kind) {
                         ForEach(ConnectionKind.allCases) { kind in
                             Label(kind.displayName, systemImage: kind.systemImage).tag(kind)
@@ -38,29 +38,33 @@ struct SessionEditorView: View {
                     }
                 }
 
-                Section("연결") {
-                    TextField("호스트", text: $draft.host, prompt: Text("example.com 또는 192.168.0.10"))
-                    TextField("포트", value: $draft.port, format: .number.grouping(.never))
-                    TextField(
-                        "사용자 이름",
-                        text: $draft.username,
-                        prompt: Text(draft.kind == .rdp ? "비워 두면 연결할 때 입력" : "root")
-                    )
-                    if draft.kind == .rdp {
-                        TextField("도메인", text: $draft.domain, prompt: Text("Active Directory 도메인 (예: CORP)"))
-                    }
-                }
-
-                Section("인증") {
-                    Picker("방식", selection: $draft.authMethod) {
-                        ForEach(AuthMethod.available(for: draft.kind)) { method in
-                            Text(method.displayName).tag(method)
+                if draft.kind == .serial {
+                    SerialEditorSections(path: $draft.serialPath, settings: $draft.serial)
+                } else {
+                    Section("연결") {
+                        TextField("호스트", text: $draft.host, prompt: Text("example.com 또는 192.168.0.10"))
+                        TextField("포트", value: $draft.port, format: .number.grouping(.never))
+                        TextField(
+                            "사용자 이름",
+                            text: $draft.username,
+                            prompt: Text(draft.kind == .rdp ? "비워 두면 연결할 때 입력" : "root")
+                        )
+                        if draft.kind == .rdp {
+                            TextField("도메인", text: $draft.domain, prompt: Text("Active Directory 도메인 (예: CORP)"))
                         }
                     }
-                    authDetail
+
+                    Section("인증") {
+                        Picker("방식", selection: $draft.authMethod) {
+                            ForEach(AuthMethod.available(for: draft.kind)) { method in
+                                Text(method.displayName).tag(method)
+                            }
+                        }
+                        authDetail
+                    }
                 }
 
-                if draft.kind == .ssh {
+                if draft.kind != .rdp {
                     Section("터미널") {
                         Picker("색상 프리셋", selection: $draft.terminalThemeID) {
                             Text("기본 설정 따름 (\(appearance.resolvedTheme(id: nil).name))").tag("")
@@ -69,11 +73,13 @@ struct SessionEditorView: View {
                                 Text(theme.name).tag(theme.id)
                             }
                         }
-                        Picker("터미널 종류 (TERM)", selection: $draft.terminalType) {
-                            Text("기본 설정 따름 (\(appearance.defaultTerminalType.rawValue))").tag("")
-                            Divider()
-                            ForEach(TerminalType.allCases) { type in
-                                Text(type.displayName).tag(type.rawValue)
+                        if draft.kind == .ssh {
+                            Picker("터미널 종류 (TERM)", selection: $draft.terminalType) {
+                                Text("기본 설정 따름 (\(appearance.defaultTerminalType.rawValue))").tag("")
+                                Divider()
+                                ForEach(TerminalType.allCases) { type in
+                                    Text(type.displayName).tag(type.rawValue)
+                                }
                             }
                         }
                     }
@@ -159,7 +165,20 @@ struct SessionEditorView: View {
         }
     }
 
+    private var namePrompt: String {
+        if draft.kind == .serial {
+            return draft.serialPath.isEmpty ? "예: 스위치 콘솔" : SerialDevice.shortName(draft.serialPath)
+        }
+        return draft.host.isEmpty ? "예: 운영 웹 서버" : draft.host
+    }
+
     private var validationMessage: String? {
+        if draft.kind == .serial {
+            let path = draft.serialPath.trimmingCharacters(in: .whitespaces)
+            if path.isEmpty { return "시리얼 포트를 선택하세요." }
+            if !path.hasPrefix("/dev/") { return "경로는 /dev/ 로 시작해야 합니다." }
+            return draft.serial.validationMessage
+        }
         let host = draft.host.trimmingCharacters(in: .whitespaces)
         if host.isEmpty { return "호스트를 입력하세요." }
         if host.contains(where: \.isWhitespace) { return "호스트에 공백을 넣을 수 없습니다." }
@@ -198,7 +217,7 @@ struct SessionEditorView: View {
         // 비밀번호는 모델이 아니라 키체인에 저장한다.
         let vault = app.services.vault
         do {
-            if draft.authMethod == .password && draft.savePassword {
+            if draft.kind != .serial && draft.authMethod == .password && draft.savePassword {
                 if !draft.newPassword.isEmpty {
                     try vault.storePassword(draft.newPassword, sessionID: session.id)
                     session.hasSavedPassword = true
@@ -229,6 +248,8 @@ struct SessionDraft {
     var keyID: UUID?
     var terminalThemeID = ""
     var terminalType = ""
+    var serialPath = ""
+    var serial = SerialSettings()
     var savePassword = true
     var hadSavedPassword = false
     /// 새로 저장할 비밀번호 (비어 있으면 기존 값 유지)
@@ -239,7 +260,12 @@ struct SessionDraft {
     init(_ session: SessionProfile) {
         name = session.name
         kind = session.kind
-        host = session.host
+        if session.kind == .serial {
+            serialPath = session.host
+            serial = session.serial
+        } else {
+            host = session.host
+        }
         port = session.port
         username = session.username
         domain = session.domain
@@ -254,19 +280,20 @@ struct SessionDraft {
     }
 
     func apply(to session: SessionProfile, folders: [SessionFolder]) {
-        let trimmedHost = host.trimmingCharacters(in: .whitespaces)
+        let trimmedHost = (kind == .serial ? serialPath : host).trimmingCharacters(in: .whitespaces)
         let trimmedName = name.trimmingCharacters(in: .whitespaces)
-        session.name = trimmedName.isEmpty ? trimmedHost : trimmedName
+        session.name = trimmedName.isEmpty ? SerialDevice.shortName(trimmedHost) : trimmedName
         session.kind = kind
         session.host = trimmedHost
-        session.port = port
-        session.username = username.trimmingCharacters(in: .whitespaces)
+        session.port = kind == .serial ? 0 : port
+        session.username = kind == .serial ? "" : username.trimmingCharacters(in: .whitespaces)
         session.domain = kind == .rdp ? domain.trimmingCharacters(in: .whitespaces) : ""
         session.authMethod = authMethod
         session.folder = folders.first { $0.id == folderID }
         session.notes = notes
-        session.keyID = authMethod == .privateKey ? keyID : nil
-        session.terminalThemeID = kind == .ssh ? terminalThemeID : ""
+        session.keyID = kind == .ssh && authMethod == .privateKey ? keyID : nil
+        session.terminalThemeID = kind != .rdp ? terminalThemeID : ""
         session.terminalType = kind == .ssh ? terminalType : ""
+        session.serialSettingsData = kind == .serial ? serial.encoded : nil
     }
 }

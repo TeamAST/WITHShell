@@ -113,7 +113,7 @@ struct SessionSidebar: View {
             ContentUnavailableView {
                 Label("저장된 세션 없음", systemImage: "server.rack")
             } description: {
-                Text("SSH 또는 RDP 접속 정보를 추가하세요.")
+                Text("SSH·RDP·시리얼 접속 정보를 추가하세요.")
             } actions: {
                 Button("새 세션…") { app.presentNewSession() }
             }
@@ -181,6 +181,7 @@ struct SessionSidebar: View {
         copy.domain = session.domain
         copy.terminalThemeID = session.terminalThemeID
         copy.terminalType = session.terminalType
+        copy.serialSettingsData = session.serialSettingsData
         context.insert(copy)
         selection = [copy.id]
     }

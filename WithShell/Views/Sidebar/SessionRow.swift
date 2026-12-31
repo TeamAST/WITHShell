@@ -7,7 +7,7 @@ struct SessionRow: View {
     var body: some View {
         HStack(spacing: 8) {
             Image(systemName: session.kind.systemImage)
-                .foregroundStyle(session.kind == .ssh ? Color.green : Color.blue)
+                .foregroundStyle(session.kind.tint)
                 .frame(width: 18)
 
             VStack(alignment: .leading, spacing: 1) {

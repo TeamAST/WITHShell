@@ -62,6 +62,7 @@ targets:
         HEADER_SEARCH_PATHS:
           - $(SRCROOT)/WithShell/Vendor/BcryptPBKDF
           - $(SRCROOT)/WithShell/RDP
+          - $(SRCROOT)/WithShell/Serial
           - $(SRCROOT)/ThirdParty/FreeRDP/include/freerdp3
           - $(SRCROOT)/ThirdParty/FreeRDP/include/winpr3
           - $(SRCROOT)/ThirdParty/FreeRDP/include
@@ -102,6 +103,7 @@ targets:
       - path: WithShellTests
         excludes:
           - Fixtures
+          - "*.entitlements"
       - path: WithShellTests/Fixtures
         type: folder
         buildPhase: resources

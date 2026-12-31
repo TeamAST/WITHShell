@@ -10,6 +10,8 @@ struct SessionTabContentView: View {
             SSHTabView(session: ssh)
         } else if let rdp = tab.rdp {
             RDPTabView(session: rdp)
+        } else if let serial = tab.serial {
+            SerialTabView(session: serial)
         }
     }
 }
@@ -19,9 +21,9 @@ private struct SSHTabView: View {
 
     var body: some View {
         ZStack {
-            TerminalHostView(terminalView: session.terminalView)
+            TerminalHostView(terminalView: session.screen.view)
                 .padding(.leading, 4)
-                .background(Color(nsColor: session.backgroundColor))
+                .background(Color(nsColor: session.screen.backgroundColor))
 
             if let prompt = session.hostKeyPrompt {
                 overlayBackground
@@ -42,7 +44,7 @@ private struct SSHTabView: View {
 }
 
 /// SwiftTerm 터미널 화면을 SwiftUI에 붙인다. 화면 객체는 세션이 소유한다.
-private struct TerminalHostView: NSViewRepresentable {
+struct TerminalHostView: NSViewRepresentable {
     let terminalView: TerminalView
 
     func makeNSView(context: Context) -> TerminalView { terminalView }
@@ -67,7 +69,7 @@ struct ConnectCard: View {
             HStack(spacing: 10) {
                 Image(systemName: snapshot.kind.systemImage)
                     .font(.title2)
-                    .foregroundStyle(snapshot.kind == .ssh ? Color.green : Color.blue)
+                    .foregroundStyle(snapshot.kind.tint)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(snapshot.name).font(.headline)
                     Text(snapshot.addressDescription)

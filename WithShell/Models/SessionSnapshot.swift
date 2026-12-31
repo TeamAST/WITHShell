@@ -16,6 +16,7 @@ struct SessionSnapshot: Sendable, Hashable {
     let hasSavedPassword: Bool
     let terminalThemeID: String
     let terminalType: String
+    let serial: SerialSettings
 
     init(_ profile: SessionProfile, keyName: String?) {
         sessionID = profile.id
@@ -31,9 +32,11 @@ struct SessionSnapshot: Sendable, Hashable {
         hasSavedPassword = profile.hasSavedPassword
         terminalThemeID = profile.terminalThemeID
         terminalType = profile.terminalType
+        serial = profile.serial
     }
 
     var addressDescription: String {
+        if kind == .serial { return "\(SerialDevice.shortName(host)) · \(serial.summary)" }
         let qualified = domain.isEmpty || username.isEmpty ? username : "\(domain)\\\(username)"
         let userPart = qualified.isEmpty ? "" : "\(qualified)@"
         return "\(userPart)\(host):\(port)"

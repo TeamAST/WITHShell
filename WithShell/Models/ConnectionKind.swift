@@ -3,6 +3,7 @@ import Foundation
 enum ConnectionKind: String, Codable, CaseIterable, Identifiable, Sendable {
     case ssh
     case rdp
+    case serial
 
     var id: String { rawValue }
 
@@ -10,6 +11,7 @@ enum ConnectionKind: String, Codable, CaseIterable, Identifiable, Sendable {
         switch self {
         case .ssh: "SSH"
         case .rdp: "RDP"
+        case .serial: "시리얼"
         }
     }
 
@@ -17,6 +19,7 @@ enum ConnectionKind: String, Codable, CaseIterable, Identifiable, Sendable {
         switch self {
         case .ssh: 22
         case .rdp: 3389
+        case .serial: 0 // 포트 번호가 없다
         }
     }
 
@@ -24,6 +27,7 @@ enum ConnectionKind: String, Codable, CaseIterable, Identifiable, Sendable {
         switch self {
         case .ssh: "terminal"
         case .rdp: "display"
+        case .serial: "cable.connector"
         }
     }
 }
@@ -47,6 +51,7 @@ enum AuthMethod: String, Codable, CaseIterable, Identifiable, Sendable {
         switch kind {
         case .ssh: [.password, .privateKey, .agent]
         case .rdp: [.password]
+        case .serial: []
         }
     }
 }

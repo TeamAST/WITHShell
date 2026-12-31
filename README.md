@@ -1,9 +1,10 @@
 # WithShell
 
-SSH·RDP 접속 정보를 저장해 두고 여러 세션을 탭으로 띄워 쓰는 macOS 앱입니다.
+SSH·RDP·시리얼 접속 정보를 저장해 두고 여러 세션을 탭으로 띄워 쓰는 macOS 앱입니다.
 
 - SSH 터미널 (SwiftTerm), 색상 프리셋·터미널 종류(TERM) 설정
 - RDP 원격 데스크톱 (FreeRDP 3), 클립보드 공유·원격 커서·해상도 자동 조절
+- 시리얼 콘솔: 속도(비표준 포함)·데이터 비트·패리티·정지 비트·흐름 제어, DTR/RTS·Break 제어와 CTS/DSR/DCD/RI 표시, 줄바꿈 변환·HEX 표시·전송 지연·자동 재연결
 - 키 관리자: SSH 개인키(OpenSSH·PEM, Ed25519·ECDSA·RSA)와 비밀번호를 키체인에 보관, Touch ID 확인
 
 ## 빌드
@@ -36,6 +37,12 @@ Docker로 테스트 서버를 띄운 뒤 통합 테스트를 실행합니다.
 ```bash
 ./scripts/test-sshd.sh up && ./scripts/test-sshd.sh test
 ./scripts/test-rdp.sh up && ./scripts/test-rdp.sh test
+```
+
+시리얼은 장치나 Docker 없이 가상 포트(pty)로 테스트합니다.
+
+```bash
+./scripts/test-serial.sh
 ```
 
 `WithShellTests/Fixtures`의 키는 테스트 전용입니다.

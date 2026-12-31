@@ -29,16 +29,24 @@ final class ConnectionTab: Identifiable {
     let ssh: SSHTerminalSession?
     /// RDP 탭의 원격 데스크톱 세션
     let rdp: RDPSession?
+    /// 시리얼 탭의 콘솔 세션
+    let serial: SerialTerminalSession?
 
     init(session: SessionSnapshot, title: String, services: AppServices) {
         self.session = session
         self.title = title
         ssh = session.kind == .ssh ? SSHTerminalSession(snapshot: session, services: services) : nil
         rdp = session.kind == .rdp ? RDPSession(snapshot: session, services: services) : nil
+        serial = session.kind == .serial ? SerialTerminalSession(snapshot: session, services: services) : nil
     }
 
     var remote: (any RemoteSession)? {
-        ssh ?? rdp
+        ssh ?? rdp ?? serial
+    }
+
+    /// 터미널을 쓰는 탭(SSH·시리얼)의 화면
+    var screen: TerminalScreen? {
+        ssh?.screen ?? serial?.screen
     }
 
     var state: ConnectionState {

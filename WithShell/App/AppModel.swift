@@ -15,7 +15,7 @@ final class AppModel {
         self.tabs = tabs
         // 설정에서 색상·글꼴을 바꾸면 열린 터미널에 바로 반영
         services.terminalAppearance.addListener { [weak tabs] in
-            tabs?.tabs.forEach { $0.ssh?.applyAppearance() }
+            tabs?.tabs.forEach { $0.screen?.applyAppearance() }
         }
     }
 

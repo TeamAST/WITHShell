@@ -8,6 +8,7 @@ final class SessionProfile {
     @Attribute(.unique) var id: UUID
     var name: String
     var kindRaw: String
+    /// 호스트 이름. 시리얼은 장치 경로 (예: `/dev/cu.usbserial-1410`)
     var host: String
     var port: Int
     var username: String
@@ -22,6 +23,8 @@ final class SessionProfile {
     var terminalThemeID: String = ""
     /// SSH 터미널 종류 TERM (비어 있으면 기본 설정)
     var terminalType: String = ""
+    /// 시리얼 설정(JSON). 시리얼 세션이 아니면 nil
+    var serialSettingsData: Data?
     var notes: String
     var createdAt: Date
     var lastConnectedAt: Date?
@@ -56,6 +59,11 @@ final class SessionProfile {
         set { kindRaw = newValue.rawValue }
     }
 
+    var serial: SerialSettings {
+        get { SerialSettings.decode(serialSettingsData) }
+        set { serialSettingsData = newValue.encoded }
+    }
+
     var authMethod: AuthMethod {
         get { AuthMethod(rawValue: authMethodRaw) ?? .password }
         set { authMethodRaw = newValue.rawValue }
@@ -63,6 +71,7 @@ final class SessionProfile {
 
     /// 예: `root@10.0.0.5:22`
     var addressDescription: String {
+        if kind == .serial { return "\(SerialDevice.shortName(host)) · \(serial.summary)" }
         let qualified = domain.isEmpty || username.isEmpty ? username : "\(domain)\\\(username)"
         let userPart = qualified.isEmpty ? "" : "\(qualified)@"
         return "\(userPart)\(host):\(port)"
